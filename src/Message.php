@@ -60,8 +60,8 @@ class Message {
         return $this;
     }
 
-    public function render(): string {
-        return $this->getType() . $this->getText();
+    public function render(bool $simple = false): string {
+        return (!$simple ? $this->getType() : "") . $this->getText();
     }
 
     public function flash(): void {
