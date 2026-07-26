@@ -548,7 +548,7 @@ function url(?string $path = null): string
     if (preg_match('/^(https?:\/\/|www\.|#)/', $path)) {
         return $path;
     }
-    
+
     return ROOT . "/" . ltrim($path, "/");
 }
 
@@ -1502,14 +1502,46 @@ function arrayToFields(
     return array_fill_keys($fields, true);
 }
 
-function dbName(string $value): string 
+function dbName(string $value): string
 {
     $name = str_replace(['.', '-', '/'], '', $value);
-    $dbName = "c_{$name}";
+    $dbName = $_ENV['DB_PREFIXO'] . "_{$name}" . ($_ENV['DB_SUFIXO'] ?? "");
     return $dbName;
 }
 
 function responseError(EvLimma\ActionPack\Message $self, string $message = ERROR_SAVING): void
 {
     echo json_encode(["message" => $self->error($message)->render()]);
+}
+
+function postRequest(string $url, array $parameters = []): string
+{
+    $ch = curl_init($url);
+
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $parameters,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_FOLLOWLOCATION => true,
+        CURLOPT_TIMEOUT => 30
+    ]);
+
+    $response = curl_exec($ch);
+
+    if ($response === false) {
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        throw new RuntimeException($error);
+    }
+
+    $statusCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+    curl_close($ch);
+
+    if ($statusCode >= 400) {
+        throw new RuntimeException("Erro HTTP {$statusCode}");
+    }
+
+    return $response;
 }
