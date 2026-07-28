@@ -1504,8 +1504,7 @@ function arrayToFields(
 
 function dbName(string $value): string
 {
-    $name = str_replace(['.', '-', '/'], '', $value);
-    $dbName = $_ENV['DB_PREFIXO'] . "_{$name}" . ($_ENV['DB_SUFIXO'] ?? "");
+    $dbName = $_ENV['DB_PREFIXO'] . "_{$value}" . ($_ENV['DB_SUFIXO'] ?? "");
     return $dbName;
 }
 
