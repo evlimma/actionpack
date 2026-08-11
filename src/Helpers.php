@@ -674,6 +674,36 @@ function imgPngBase64(string $path): ?string
     return "data:image/png;base64," . base64_encode($img);
 }
 
+function imgBase64(string $path): ?string
+{
+    $filename = themeDir($path);
+
+    if (!is_file($filename)) {
+        return null;
+    }
+
+    $img = file_get_contents($filename);
+
+    if ($img === false) {
+        return null;
+    }
+
+    $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+    if ($extension === 'svg') {
+        $mimeType = 'image/svg+xml';
+    } else {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($filename);
+
+        if ($mimeType === false) {
+            return null;
+        }
+    }
+
+    return "data:{$mimeType};base64," . base64_encode($img);
+}
+
 /**
  * Reduz um link, mantendo os primeiros e últimos N caracteres e substituindo o meio por "..."
  *
