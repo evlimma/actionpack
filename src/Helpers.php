@@ -631,13 +631,12 @@ function shared(?string $path = null): string
 
 function convertUrlToPath(string $url): ?string
 {
-    if (strpos($url, ROOT) === 0) {
-        $relativePath = substr($url, strlen(ROOT));
-
-        return rtrim(dirname(__DIR__, 4), DIRECTORY_SEPARATOR) . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
+    $relativePath = appRelativePath($url);
+    if ($relativePath === null) {
+        return null;
     }
 
-    return null;
+    return rtrim(dirname(__DIR__, 4), DIRECTORY_SEPARATOR) . str_replace('/', DIRECTORY_SEPARATOR, $relativePath);
 }
 
 function replaceUrlPath(string $string, ?array $variavelOriginal = null, ?array $variavelAlterada = null): ?string
@@ -646,7 +645,44 @@ function replaceUrlPath(string $string, ?array $variavelOriginal = null, ?array 
         $string = str_replace($variavelOriginal, $variavelAlterada, $string);
     }
 
-    return str_replace(ROOT, dirname(__DIR__, 4), $string);
+    $projectDir = rtrim(dirname(__DIR__, 4), '/\\');
+    $string = str_replace(ROOT, $projectDir, $string);
+
+    $rootPath = appRootPath();
+    if ($rootPath !== '') {
+        $string = preg_replace(
+            '#(?<=["\'\(=\s])' . preg_quote($rootPath, '#') . '/#',
+            $projectDir . '/',
+            $string
+        );
+    }
+
+    return $string;
+}
+
+function appRootPath(): string
+{
+    $path = parse_url(ROOT, PHP_URL_PATH);
+    if (!is_string($path) || $path === '' || $path === '/') {
+        return '';
+    }
+
+    return rtrim($path, '/');
+}
+
+function appRelativePath(string $url): ?string
+{
+    $root = rtrim(ROOT, '/');
+    if ($root !== '' && strpos($url, $root) === 0) {
+        return substr($url, strlen($root));
+    }
+
+    $rootPath = appRootPath();
+    if ($rootPath !== '' && strpos($url, $rootPath) === 0) {
+        return substr($url, strlen($rootPath));
+    }
+
+    return null;
 }
 
 function svgColor(string $path, string $color): ?string
